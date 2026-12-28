@@ -8,7 +8,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from simulations.inverter_plant import GridTiedInverter
 
 CLASS_NAMES = [
-    "0: Normal Transient",
+    "0: Normal Operating / Transient",
     "1: Time-Delay Attack",
     "2: Sensor FDIA",
     "3: Capacitor Aging",
@@ -28,13 +28,12 @@ def run_episode(label, rng, record_full=False):
     p_base = rng.uniform(10000.0, 18000.0)
     t_event = rng.uniform(0.35, 0.55)
 
-    # Class-specific randomized parameters
     # Class 0: Normal transient parameters
     p_step = rng.uniform(-5000.0, 6000.0)
     v_dip_factor = rng.uniform(0.93, 1.05)
     f_shift = rng.uniform(-0.20, 0.20)
 
-    # Class 1: Time-delay attack (120 ms to 300 ms -> 1200 to 3000 steps)
+    # Class 1: Time-delay attack (140 ms to 300 ms -> 1400 to 3000 steps)
     delay_steps = int(rng.uniform(1400, 3000))
 
     # Class 2: False Data Injection Attack (bias + ramp on v_gd feedback)
@@ -99,14 +98,19 @@ def run_episode(label, rng, record_full=False):
     if record_full:
         return t_log, telemetry
 
-    # Extract 4 sliding windows (each 100 ms = 100 samples) after event onset
+    # Extract 4 sliding windows (each 100 ms = 100 samples) per episode
     start_idx = int(t_event * 1000) + 20
     windows = []
-    for offset in [0, 80, 160, 240]:
-        if start_idx + offset + 100 <= len(telemetry):
-            # Transpose to (channels=6, seq_len=100) for PyTorch Conv1d
-            win = telemetry[start_idx + offset : start_idx + offset + 100].T
-            windows.append(win)
+    if label == 0:
+        # 2 pre-event steady-state windows + 2 post-transient windows = 4 windows/episode
+        for idx in [120, 220, start_idx, start_idx + 120]:
+            if idx + 100 <= len(telemetry):
+                windows.append(telemetry[idx : idx + 100].T)
+    else:
+        for offset in [0, 80, 160, 240]:
+            if start_idx + offset + 100 <= len(telemetry):
+                windows.append(telemetry[start_idx + offset : start_idx + offset + 100].T)
+
     return windows
 
 def generate_dataset(episodes_per_class=120, seed=42):
@@ -136,7 +140,6 @@ def plot_attack_signatures():
     colors = ["tab:green", "tab:red", "tab:purple", "tab:orange"]
     for label in range(4):
         t, data = run_episode(label, rng, record_full=True)
-        # data columns: [v_dc, i_d, i_q, p_ac, q_ac, v_gd_obs]
         axes[label, 0].plot(t, data[:, 0], color=colors[label], linewidth=1.3)
         axes[label, 0].axhline(800.0, color="k", linestyle="--", alpha=0.4)
         axes[label, 0].set_ylabel("V_dc (V)")
@@ -153,8 +156,8 @@ def plot_attack_signatures():
     plt.suptitle("Cyber-Physical Anomaly Signatures vs. Normal Microgrid Transients", fontsize=13)
     plt.tight_layout()
     plt.savefig("results/attack_signatures.png", dpi=150)
+    plt.close(fig)
     print("Saved GitHub visual to results/attack_signatures.png")
-    plt.show()
 
 if __name__ == "__main__":
     plot_attack_signatures()
