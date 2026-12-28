@@ -115,19 +115,23 @@ def simulate_comparison(attack_type="delay"):
     results = {}
     for mode, enable_ai in [("unmitigated", False), ("mitigated", True)]:
         sim = AISupervisedInverter(dt=dt)
+        # Higher secondary loop gain reflects aggressive grid-support tuning susceptible to delay
+        sim.inv.kp_sec = 2.5
+        sim.inv.ki_sec = 55.0
         t_log, q_log, vdc_log = [], [], []
 
         for k in range(steps):
             t = k * dt
             p_pv = 14000.0
-            v_gd_true = sim.inv.v_gd_nom
+            # Mild natural grid voltage fluctuation after t=0.40s excites delayed feedback
+            v_gd_true = sim.inv.v_gd_nom * (0.97 if (attack_type == "delay" and t >= t_attack) else 1.0)
             v_gd_meas = v_gd_true
             f_grid = 60.0
             delay = 0
 
             if t >= t_attack:
                 if attack_type == "delay":
-                    delay = 2500  # 250 ms communication time-delay attack
+                    delay = 2800  # 280 ms communication time-delay attack
                 elif attack_type == "fdia":
                     v_gd_meas = v_gd_true + 28.0 + 55.0 * (t - t_attack)
 
