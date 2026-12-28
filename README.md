@@ -41,7 +41,7 @@ Grid-interactive Distributed Energy Resources (DERs) depend on fast digital sens
 ## 3. Mathematical Formulation
 
 ### A. Synchronous dq-Frame Inverter Dynamics
-Using a Phase-Locked Loop (PLL) aligned with the utility grid voltage vector ($v_{gq} = 0$, $V_{LL} = 480\text{ V}_{\text{rms}}$, $f_{\text{nom}} = 60\text{ Hz}$), three-phase abc quantities transform into DC equivalents in the rotating dq-reference frame (ω = 2π f):
+Using a Phase-Locked Loop (PLL) aligned with the utility grid voltage vector ($v_{gq} = 0$, $V_{LL} = 480\text{ V}_{\text{rms}}$, $f_{\text{nom}} = 60\text{ Hz}$), three-phase $abc$ quantities transform into DC equivalents in the rotating $dq$-reference frame ($\omega = 2\pi f$):
 
 $$
 \frac{di_d}{dt} = \frac{1}{L}\Big(v_{id} - v_{gd} - R i_d + \omega L i_q\Big)
@@ -85,7 +85,7 @@ v_{iq} = K_{p,i}(i_{q,\text{ref}} - i_q) + K_{i,i}\int (i_{q,\text{ref}} - i_q)\
 $$
 
 ### C. Hybrid Physics + PyTorch 1D-CNN Supervisor
-* **Input Window:** 6 channels × 100 samples (100 ms sliding horizon at 1 kHz): $\mathbf{X}_t = [V_{dc},\ i_d,\ i_q,\ P_{ac},\ Q_{ac},\ v_{gd,\text{meas}}]^\top$.
+* **Input Window:** $6\text{ channels} \times 100\text{ samples}$ (100 ms sliding horizon at 1 kHz): $\mathbf{X}_t = [V_{dc},\ i_d,\ i_q,\ P_{ac},\ Q_{ac},\ v_{gd,\text{meas}}]^\top$.
 * **Architecture:** 3-block `Conv1d` → `BatchNorm1d` → `ReLU` → `MaxPool1d` backbone with `AdaptiveAvgPool1d(1)` (≈ 15k parameters, <0.5 ms CPU inference).
 * **Resilient Fallback Action:** When 3 consecutive sliding windows exceed p > 0.75 alongside a physical deadband check ($\vert{}Q\vert{} > 150\text{ VAR}$ or $\vert{}\Delta V_{dc}\vert{} > 2.0\text{ V}$), the supervisor isolates the compromised secondary channel ($Q_{\text{sec}} = 0$), switches to a bounded local voltage reference, and engages conservative IEEE 1547-style primary droop.
 
