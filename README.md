@@ -5,7 +5,7 @@
 A physics-informed digital twin and real-time deep learning supervisor for detecting cyber-attacks and component degradation in grid-tied DC–AC microgrid inverters, paired with an autonomous local-droop fallback controller.
 
 ![Closed-Loop Cyber-Attack Mitigation](results/waveform_comparison.png)
-*Figure 1: Closed-loop response under a 280 ms secondary communication time-delay attack (top) and a sensor False Data Injection Attack (bottom) injected at \(t = 0.40\text{ s}\). The PyTorch 1D-CNN supervisor detects the anomaly within \(20\text{ ms}\) (\(t = 0.42\text{ s}\)) and switches to safe local primary droop.*
+*Figure 1: Closed-loop response under a 280 ms secondary communication time-delay attack (top) and a sensor False Data Injection Attack (bottom) injected at t = 0.40 s. The PyTorch 1D-CNN supervisor detects the anomaly within 20 ms (t = 0.42 s) and switches to safe local primary droop.*
 
 ---
 
@@ -31,17 +31,17 @@ Grid-interactive Distributed Energy Resources (DERs) depend on fast digital sens
 
 | Scenario | Class | Physical / Cyber Mechanism | Observable Signature |
 | :--- | :---: | :--- | :--- |
-| **Normal Operating / Transient** | `0` | Solar irradiance steps (\(\Delta P_{pv}\)), mild voltage sags (\(\pm 5\%\)), frequency shifts (\(\pm 0.2\text{ Hz}\)) | Damped step response within \(50\text{–}100\text{ ms}\) |
-| **Communication Time-Delay** | `1` | Packet buffering (\(140\text{–}300\text{ ms}\)) on secondary voltage restoration feedback | Phase-margin erosion causing sustained low-frequency \(Q\) & \(V_{dc}\) oscillations |
-| **Sensor FDIA** | `2` | Bias + ramp spoofing (\(\Delta v_{gd}\)) injected into grid voltage telemetry | Unnatural \(q\)-axis current & reactive power (\(Q\)) divergence while physical grid stays nominal |
-| **Capacitor Degradation** | `3` | Elevated DC-link Equivalent Series Resistance (\(R_{\text{ESR}}\)) and capacitance loss | Continuous \(120\text{ Hz} / 360\text{ Hz}\) voltage ripple (\(\Delta V_{dc} = i_{\text{ripple}} R_{\text{ESR}}\)) |
+| **Normal Operating / Transient** | `0` | Solar irradiance steps (\(\Delta P_{pv}\)), mild voltage sags (± 5%), frequency shifts (± 0.2 Hz) | Damped step response within 50–100 ms |
+| **Communication Time-Delay** | `1` | Packet buffering (140–300 ms) on secondary voltage restoration feedback | Phase-margin erosion causing sustained low-frequency Q & \(V_{dc}\) oscillations |
+| **Sensor FDIA** | `2` | Bias + ramp spoofing (\(\Delta v_{gd}\)) injected into grid voltage telemetry | Unnatural q-axis current & reactive power (Q) divergence while physical grid stays nominal |
+| **Capacitor Degradation** | `3` | Elevated DC-link Equivalent Series Resistance (\(R_{\text{ESR}}\)) and capacitance loss | Continuous 120 Hz / 360 Hz voltage ripple (\(\Delta V_{dc} = i_{\text{ripple}} R_{\text{ESR}}\)) |
 
 ---
 
 ## 3. Mathematical Formulation
 
-### A. Synchronous \(dq\)-Frame Inverter Dynamics
-Using a Phase-Locked Loop (PLL) aligned with the utility grid voltage vector (\(v_{gq} = 0\), \(V_{LL} = 480\text{ V}_{\text{rms}}\), \(f_{\text{nom}} = 60\text{ Hz}\)), three-phase \(abc\) quantities transform into DC equivalents in the rotating \(dq\)-reference frame (\(\omega = 2\pi f\)):
+### A. Synchronous dq-Frame Inverter Dynamics
+Using a Phase-Locked Loop (PLL) aligned with the utility grid voltage vector (\(v_{gq} = 0\), \(V_{LL} = 480\text{ V}_{\text{rms}}\), \(f_{\text{nom}} = 60\text{ Hz}\)), three-phase abc quantities transform into DC equivalents in the rotating dq-reference frame (ω = 2π f):
 
 \[\frac{di_d}{dt} = \frac{1}{L}\Big(v_{id} - v_{gd} - R i_d + \omega L i_q\Big)\]
 
@@ -55,17 +55,23 @@ where instantaneous active and reactive power delivered to the grid are given by
 
 ### B. Cascaded PI & Droop Control Laws
 1. **Primary Droop (Autonomous Local Reflex):**
-   \[\Delta P_{\text{droop}} = -k_{p,\omega}(\omega - \omega_{\text{nom}}), \qquad Q_{\text{droop}} = -k_{q,v}(v_{gd} - v_{gd,\text{nom}})\]
+
+\[\Delta P_{\text{droop}} = -k_{p,\omega}(\omega - \omega_{\text{nom}}), \qquad Q_{\text{droop}} = -k_{q,v}(v_{gd} - v_{gd,\text{nom}})\]
+
 2. **Secondary Restoration (Networked Feedback Channel):**
-   \[Q_{\text{sec}}(t) = K_{p,\text{sec}} e_v(t - \tau_d) + K_{i,\text{sec}} \int_0^t e_v(\sigma - \tau_d)\,d\sigma, \qquad e_v = v_{gd,\text{nom}} - v_{gd,\text{comm}}\]
+
+\[Q_{\text{sec}}(t) = K_{p,\text{sec}} e_v(t - \tau_d) + K_{i,\text{sec}} \int_0^t e_v(\sigma - \tau_d)\,d\sigma, \qquad e_v = v_{gd,\text{nom}} - v_{gd,\text{comm}}\]
+
 3. **Decoupled Inner Current Controllers:**
-   \[v_{id} = K_{p,i}(i_{d,\text{ref}} - i_d) + K_{i,i}\int (i_{d,\text{ref}} - i_d)\,dt + v_{gd} - \omega L i_q\]
-   \[v_{iq} = K_{p,i}(i_{q,\text{ref}} - i_q) + K_{i,i}\int (i_{q,\text{ref}} - i_q)\,dt + v_{gq} + \omega L i_d\]
+
+\[v_{id} = K_{p,i}(i_{d,\text{ref}} - i_d) + K_{i,i}\int (i_{d,\text{ref}} - i_d)\,dt + v_{gd} - \omega L i_q\]
+
+\[v_{iq} = K_{p,i}(i_{q,\text{ref}} - i_q) + K_{i,i}\int (i_{q,\text{ref}} - i_q)\,dt + v_{gq} + \omega L i_d\]
 
 ### C. Hybrid Physics + PyTorch 1D-CNN Supervisor
-* **Input Window:** \(6\text{ channels} \times 100\text{ samples}\) (\(100\text{ ms}\) sliding horizon at \(1\text{ kHz}\)): \(\mathbf{X}_t = [V_{dc},\ i_d,\ i_q,\ P_{ac},\ Q_{ac},\ v_{gd,\text{meas}}]^\top\).
-* **Architecture:** 3-block `Conv1d` \(\rightarrow\) `BatchNorm1d` \(\rightarrow\) `ReLU` \(\rightarrow\) `MaxPool1d` backbone with `AdaptiveAvgPool1d(1)` (\(\approx 15\text{k}\) parameters, \(<0.5\text{ ms}\) CPU inference).
-* **Resilient Fallback Action:** When 3 consecutive sliding windows exceed \(p > 0.75\) alongside a physical deadband check (\(\vert{}Q\vert{} > 150\text{ VAR}\) or \(\vert{}\Delta V_{dc}\vert{} > 2.0\text{ V}\)), the supervisor isolates the compromised secondary channel (\(Q_{\text{sec}} = 0\)), switches to a bounded local voltage reference, and engages conservative IEEE 1547-style primary droop.
+* **Input Window:** 6 channels × 100 samples (100 ms sliding horizon at 1 kHz): \(\mathbf{X}_t = [V_{dc},\ i_d,\ i_q,\ P_{ac},\ Q_{ac},\ v_{gd,\text{meas}}]^\top\).
+* **Architecture:** 3-block `Conv1d` → `BatchNorm1d` → `ReLU` → `MaxPool1d` backbone with `AdaptiveAvgPool1d(1)` (≈ 15k parameters, <0.5 ms CPU inference).
+* **Resilient Fallback Action:** When 3 consecutive sliding windows exceed p > 0.75 alongside a physical deadband check (\(\vert{}Q\vert{} > 150\text{ VAR}\) or \(\vert{}\Delta V_{dc}\vert{} > 2.0\text{ V}\)), the supervisor isolates the compromised secondary channel (\(Q_{\text{sec}} = 0\)), switches to a bounded local voltage reference, and engages conservative IEEE 1547-style primary droop.
 
 ---
 
@@ -73,7 +79,7 @@ where instantaneous active and reactive power delivered to the grid are given by
 
 ### Cyber-Physical Anomaly Signatures
 ![Anomaly Signatures](results/attack_signatures.png)
-*Figure 2: Time-domain signatures of DC-link voltage (\(V_{dc}\)) and reactive power (\(Q\)) across all four operating and fault/attack regimes.*
+*Figure 2: Time-domain signatures of DC-link voltage (\(V_{dc}\)) and reactive power (Q) across all four operating and fault/attack regimes.*
 
 ### PyTorch 1D-CNN Confusion Matrix
 Evaluated on **384 unseen test windows** split strictly by simulation episode to prevent temporal leakage (**94.5% overall accuracy**, **100% recall** on Time-Delay Attacks, Sensor FDIAs, and Capacitor Aging):
