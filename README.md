@@ -31,47 +31,63 @@ Grid-interactive Distributed Energy Resources (DERs) depend on fast digital sens
 
 | Scenario | Class | Physical / Cyber Mechanism | Observable Signature |
 | :--- | :---: | :--- | :--- |
-| **Normal Operating / Transient** | `0` | Solar irradiance steps (\(\Delta P_{pv}\)), mild voltage sags (± 5%), frequency shifts (± 0.2 Hz) | Damped step response within 50–100 ms |
-| **Communication Time-Delay** | `1` | Packet buffering (140–300 ms) on secondary voltage restoration feedback | Phase-margin erosion causing sustained low-frequency Q & \(V_{dc}\) oscillations |
-| **Sensor FDIA** | `2` | Bias + ramp spoofing (\(\Delta v_{gd}\)) injected into grid voltage telemetry | Unnatural q-axis current & reactive power (Q) divergence while physical grid stays nominal |
-| **Capacitor Degradation** | `3` | Elevated DC-link Equivalent Series Resistance (\(R_{\text{ESR}}\)) and capacitance loss | Continuous 120 Hz / 360 Hz voltage ripple (\(\Delta V_{dc} = i_{\text{ripple}} R_{\text{ESR}}\)) |
+| **Normal Operating / Transient** | `0` | Solar irradiance steps ($\Delta P_{pv}$), mild voltage sags (± 5%), frequency shifts (± 0.2 Hz) | Damped step response within 50–100 ms |
+| **Communication Time-Delay** | `1` | Packet buffering (140–300 ms) on secondary voltage restoration feedback | Phase-margin erosion causing sustained low-frequency Q & $V_{dc}$ oscillations |
+| **Sensor FDIA** | `2` | Bias + ramp spoofing ($\Delta v_{gd}$) injected into grid voltage telemetry | Unnatural q-axis current & reactive power (Q) divergence while physical grid stays nominal |
+| **Capacitor Degradation** | `3` | Elevated DC-link Equivalent Series Resistance ($R_{\text{ESR}}$) and capacitance loss | Continuous 120 Hz / 360 Hz voltage ripple ($\Delta V_{dc} = i_{\text{ripple}} R_{\text{ESR}}$) |
 
 ---
 
 ## 3. Mathematical Formulation
 
 ### A. Synchronous dq-Frame Inverter Dynamics
-Using a Phase-Locked Loop (PLL) aligned with the utility grid voltage vector (\(v_{gq} = 0\), \(V_{LL} = 480\text{ V}_{\text{rms}}\), \(f_{\text{nom}} = 60\text{ Hz}\)), three-phase abc quantities transform into DC equivalents in the rotating dq-reference frame (ω = 2π f):
+Using a Phase-Locked Loop (PLL) aligned with the utility grid voltage vector ($v_{gq} = 0$, $V_{LL} = 480\text{ V}_{\text{rms}}$, $f_{\text{nom}} = 60\text{ Hz}$), three-phase abc quantities transform into DC equivalents in the rotating dq-reference frame (ω = 2π f):
 
-\[\frac{di_d}{dt} = \frac{1}{L}\Big(v_{id} - v_{gd} - R i_d + \omega L i_q\Big)\]
+$$
+\frac{di_d}{dt} = \frac{1}{L}\Big(v_{id} - v_{gd} - R i_d + \omega L i_q\Big)
+$$
 
-\[\frac{di_q}{dt} = \frac{1}{L}\Big(v_{iq} - v_{gq} - R i_q - \omega L i_d\Big)\]
+$$
+\frac{di_q}{dt} = \frac{1}{L}\Big(v_{iq} - v_{gq} - R i_q - \omega L i_d\Big)
+$$
 
-\[\frac{dV_{dc}}{dt} = \frac{P_{pv} + P_{\text{droop}} - P_{ac}}{C_{dc} V_{dc}}\]
+$$
+\frac{dV_{dc}}{dt} = \frac{P_{pv} + P_{\text{droop}} - P_{ac}}{C_{dc} V_{dc}}
+$$
 
 where instantaneous active and reactive power delivered to the grid are given by:
 
-\[P_{ac} = \frac{3}{2}\left(v_{gd} i_d + v_{gq} i_q\right), \qquad Q_{ac} = -\frac{3}{2} v_{gd} i_q\]
+$$
+P_{ac} = \frac{3}{2}\left(v_{gd} i_d + v_{gq} i_q\right), \qquad Q_{ac} = -\frac{3}{2} v_{gd} i_q
+$$
 
 ### B. Cascaded PI & Droop Control Laws
 1. **Primary Droop (Autonomous Local Reflex):**
 
-\[\Delta P_{\text{droop}} = -k_{p,\omega}(\omega - \omega_{\text{nom}}), \qquad Q_{\text{droop}} = -k_{q,v}(v_{gd} - v_{gd,\text{nom}})\]
+$$
+\Delta P_{\text{droop}} = -k_{p,\omega}(\omega - \omega_{\text{nom}}), \qquad Q_{\text{droop}} = -k_{q,v}(v_{gd} - v_{gd,\text{nom}})
+$$
 
 2. **Secondary Restoration (Networked Feedback Channel):**
 
-\[Q_{\text{sec}}(t) = K_{p,\text{sec}} e_v(t - \tau_d) + K_{i,\text{sec}} \int_0^t e_v(\sigma - \tau_d)\,d\sigma, \qquad e_v = v_{gd,\text{nom}} - v_{gd,\text{comm}}\]
+$$
+Q_{\text{sec}}(t) = K_{p,\text{sec}} e_v(t - \tau_d) + K_{i,\text{sec}} \int_0^t e_v(\sigma - \tau_d)\,d\sigma, \qquad e_v = v_{gd,\text{nom}} - v_{gd,\text{comm}}
+$$
 
 3. **Decoupled Inner Current Controllers:**
 
-\[v_{id} = K_{p,i}(i_{d,\text{ref}} - i_d) + K_{i,i}\int (i_{d,\text{ref}} - i_d)\,dt + v_{gd} - \omega L i_q\]
+$$
+v_{id} = K_{p,i}(i_{d,\text{ref}} - i_d) + K_{i,i}\int (i_{d,\text{ref}} - i_d)\,dt + v_{gd} - \omega L i_q
+$$
 
-\[v_{iq} = K_{p,i}(i_{q,\text{ref}} - i_q) + K_{i,i}\int (i_{q,\text{ref}} - i_q)\,dt + v_{gq} + \omega L i_d\]
+$$
+v_{iq} = K_{p,i}(i_{q,\text{ref}} - i_q) + K_{i,i}\int (i_{q,\text{ref}} - i_q)\,dt + v_{gq} + \omega L i_d
+$$
 
 ### C. Hybrid Physics + PyTorch 1D-CNN Supervisor
-* **Input Window:** 6 channels × 100 samples (100 ms sliding horizon at 1 kHz): \(\mathbf{X}_t = [V_{dc},\ i_d,\ i_q,\ P_{ac},\ Q_{ac},\ v_{gd,\text{meas}}]^\top\).
+* **Input Window:** 6 channels × 100 samples (100 ms sliding horizon at 1 kHz): $\mathbf{X}_t = [V_{dc},\ i_d,\ i_q,\ P_{ac},\ Q_{ac},\ v_{gd,\text{meas}}]^\top$.
 * **Architecture:** 3-block `Conv1d` → `BatchNorm1d` → `ReLU` → `MaxPool1d` backbone with `AdaptiveAvgPool1d(1)` (≈ 15k parameters, <0.5 ms CPU inference).
-* **Resilient Fallback Action:** When 3 consecutive sliding windows exceed p > 0.75 alongside a physical deadband check (\(\vert{}Q\vert{} > 150\text{ VAR}\) or \(\vert{}\Delta V_{dc}\vert{} > 2.0\text{ V}\)), the supervisor isolates the compromised secondary channel (\(Q_{\text{sec}} = 0\)), switches to a bounded local voltage reference, and engages conservative IEEE 1547-style primary droop.
+* **Resilient Fallback Action:** When 3 consecutive sliding windows exceed p > 0.75 alongside a physical deadband check ($\vert{}Q\vert{} > 150\text{ VAR}$ or $\vert{}\Delta V_{dc}\vert{} > 2.0\text{ V}$), the supervisor isolates the compromised secondary channel ($Q_{\text{sec}} = 0$), switches to a bounded local voltage reference, and engages conservative IEEE 1547-style primary droop.
 
 ---
 
@@ -79,7 +95,7 @@ where instantaneous active and reactive power delivered to the grid are given by
 
 ### Cyber-Physical Anomaly Signatures
 ![Anomaly Signatures](results/attack_signatures.png)
-*Figure 2: Time-domain signatures of DC-link voltage (\(V_{dc}\)) and reactive power (Q) across all four operating and fault/attack regimes.*
+*Figure 2: Time-domain signatures of DC-link voltage ($V_{dc}$) and reactive power (Q) across all four operating and fault/attack regimes.*
 
 ### PyTorch 1D-CNN Confusion Matrix
 Evaluated on **384 unseen test windows** split strictly by simulation episode to prevent temporal leakage (**94.5% overall accuracy**, **100% recall** on Time-Delay Attacks, Sensor FDIAs, and Capacitor Aging):
