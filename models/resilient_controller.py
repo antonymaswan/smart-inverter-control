@@ -167,58 +167,61 @@ def generate_hero_plot():
     else:
         print("Sensor FDIA Attack: Not triggered")
 
-    fig, axes = plt.subplots(2, 2, figsize=(12, 7.5), sharex=True)
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8.0), sharex=True)
 
     # Panel 1: Time-Delay Attack - Reactive Power Q
-    axes[0, 0].plot(res_delay["unmitigated"]["t"], res_delay["unmitigated"]["q"], color="tab:red", linestyle="--", label="Baseline PI (Unmitigated)")
-    axes[0, 0].plot(res_delay["mitigated"]["t"], res_delay["mitigated"]["q"], color="tab:blue", linewidth=1.8, label="AI-Supervised Fallback (Ours)")
-    axes[0, 0].axvline(t_att1, color="k", linestyle=":", label="Attack Onset (0.40s)")
+    l1, = axes[0, 0].plot(res_delay["unmitigated"]["t"], res_delay["unmitigated"]["q"], color="tab:red", linestyle="--", linewidth=1.6, label="Baseline PI (Unmitigated)")
+    l2, = axes[0, 0].plot(res_delay["mitigated"]["t"], res_delay["mitigated"]["q"], color="tab:blue", linewidth=1.8, label="AI-Supervised Fallback (Ours)")
+    l3 = axes[0, 0].axvline(t_att1, color="k", linestyle=":", linewidth=1.4, label="Attack Onset (0.40s)")
+    l4 = None
     if det_t1 is not None:
-        axes[0, 0].axvline(det_t1, color="tab:green", linestyle="-.", label=f"AI Triggered ({det_t1:.2f}s)")
+        l4 = axes[0, 0].axvline(det_t1, color="tab:green", linestyle="-.", linewidth=1.5, label=f"AI Triggered ({det_t1:.2f}s)")
     axes[0, 0].set_ylabel("Reactive Power Q (kVAR)")
-    axes[0, 0].set_title("250 ms Communication Time-Delay Attack: Q Stability")
-    axes[0, 0].legend(loc="upper left", fontsize=8.5)
+    axes[0, 0].set_title("280 ms Communication Time-Delay Attack: Q Stability")
     axes[0, 0].grid(True, alpha=0.3)
 
     # Panel 2: Time-Delay Attack - DC-Link Voltage
-    axes[0, 1].plot(res_delay["unmitigated"]["t"], res_delay["unmitigated"]["vdc"], color="tab:red", linestyle="--", label="Baseline PI (Unmitigated)")
-    axes[0, 1].plot(res_delay["mitigated"]["t"], res_delay["mitigated"]["vdc"], color="tab:blue", linewidth=1.8, label="AI-Supervised Fallback (Ours)")
-    axes[0, 1].axvline(t_att1, color="k", linestyle=":")
+    axes[0, 1].plot(res_delay["unmitigated"]["t"], res_delay["unmitigated"]["vdc"], color="tab:red", linestyle="--", linewidth=1.6)
+    axes[0, 1].plot(res_delay["mitigated"]["t"], res_delay["mitigated"]["vdc"], color="tab:blue", linewidth=1.8)
+    axes[0, 1].axvline(t_att1, color="k", linestyle=":", linewidth=1.4)
     if det_t1 is not None:
-        axes[0, 1].axvline(det_t1, color="tab:green", linestyle="-.")
+        axes[0, 1].axvline(det_t1, color="tab:green", linestyle="-.", linewidth=1.5)
     axes[0, 1].set_ylabel("DC-Link Voltage V_dc (V)")
-    axes[0, 1].set_title("250 ms Time-Delay Attack: DC Bus Regulation")
+    axes[0, 1].set_title("280 ms Time-Delay Attack: DC Bus Regulation")
     axes[0, 1].grid(True, alpha=0.3)
 
     # Panel 3: Sensor FDIA - Reactive Power Q
-    axes[1, 0].plot(res_fdia["unmitigated"]["t"], res_fdia["unmitigated"]["q"], color="tab:red", linestyle="--", label="Baseline PI (Unmitigated)")
-    axes[1, 0].plot(res_fdia["mitigated"]["t"], res_fdia["mitigated"]["q"], color="tab:blue", linewidth=1.8, label="AI-Supervised Fallback (Ours)")
-    axes[1, 0].axvline(t_att2, color="k", linestyle=":", label="FDIA Onset (0.40s)")
+    axes[1, 0].plot(res_fdia["unmitigated"]["t"], res_fdia["unmitigated"]["q"], color="tab:red", linestyle="--", linewidth=1.6)
+    axes[1, 0].plot(res_fdia["mitigated"]["t"], res_fdia["mitigated"]["q"], color="tab:blue", linewidth=1.8)
+    axes[1, 0].axvline(t_att2, color="k", linestyle=":", linewidth=1.4)
     if det_t2 is not None:
-        axes[1, 0].axvline(det_t2, color="tab:green", linestyle="-.", label=f"AI Triggered ({det_t2:.2f}s)")
+        axes[1, 0].axvline(det_t2, color="tab:green", linestyle="-.", linewidth=1.5)
     axes[1, 0].set_ylabel("Reactive Power Q (kVAR)")
     axes[1, 0].set_xlabel("Time (s)")
     axes[1, 0].set_title("Sensor False Data Injection (FDIA): Q Divergence vs. Recovery")
-    axes[1, 0].legend(loc="lower left", fontsize=8.5)
     axes[1, 0].grid(True, alpha=0.3)
 
     # Panel 4: Sensor FDIA - DC-Link Voltage
-    axes[1, 1].plot(res_fdia["unmitigated"]["t"], res_fdia["unmitigated"]["vdc"], color="tab:red", linestyle="--", label="Baseline PI (Unmitigated)")
-    axes[1, 1].plot(res_fdia["mitigated"]["t"], res_fdia["mitigated"]["vdc"], color="tab:blue", linewidth=1.8, label="AI-Supervised Fallback (Ours)")
-    axes[1, 1].axvline(t_att2, color="k", linestyle=":")
+    axes[1, 1].plot(res_fdia["unmitigated"]["t"], res_fdia["unmitigated"]["vdc"], color="tab:red", linestyle="--", linewidth=1.6)
+    axes[1, 1].plot(res_fdia["mitigated"]["t"], res_fdia["mitigated"]["vdc"], color="tab:blue", linewidth=1.8)
+    axes[1, 1].axvline(t_att2, color="k", linestyle=":", linewidth=1.4)
     if det_t2 is not None:
-        axes[1, 1].axvline(det_t2, color="tab:green", linestyle="-.")
+        axes[1, 1].axvline(det_t2, color="tab:green", linestyle="-.", linewidth=1.5)
     axes[1, 1].set_ylabel("DC-Link Voltage V_dc (V)")
     axes[1, 1].set_xlabel("Time (s)")
     axes[1, 1].set_title("Sensor FDIA: DC Bus Stability")
     axes[1, 1].grid(True, alpha=0.3)
 
-    plt.suptitle("Closed-Loop Cyber-Attack Mitigation (Baseline PI vs. PyTorch 1D-CNN Supervisor)", fontsize=13)
-    plt.tight_layout()
+    handles = [l1, l2, l3] + ([l4] if l4 is not None else [])
+    fig.suptitle("Closed-Loop Cyber-Attack Mitigation (Baseline PI vs. PyTorch 1D-CNN Supervisor)", fontsize=13, y=0.98)
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.945), ncol=4, frameon=True, fontsize=9.5)
+
+    plt.tight_layout(rect=[0, 0, 1, 0.91])
     os.makedirs("results", exist_ok=True)
     plt.savefig("results/waveform_comparison.png", dpi=150)
     plt.close(fig)
-    print("Saved GitHub hero visual to results/waveform_comparison.png")
+    print("Saved unobstructed GitHub hero visual to results/waveform_comparison.png")
+
 
 if __name__ == "__main__":
     generate_hero_plot()
